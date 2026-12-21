@@ -57,9 +57,19 @@
         <label><input type="radio" name="placement" value="display"> Riêng dòng (giữa)</label>
         <label style="margin-left:auto">Cỡ
           <select id="eqSize">
+            <option value="10">10 pt</option>
+            <option value="11">11 pt</option>
             <option value="12">12 pt</option>
             <option value="13" selected>13 pt</option>
             <option value="14">14 pt</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <label>Kiểu chữ ảnh
+          <select id="imgStyle">
+            <option value="times" selected>Giống MathType (Times New Roman)</option>
+            <option value="latex">Kiểu LaTeX</option>
           </select>
         </label>
       </div>
@@ -87,6 +97,7 @@
         <button type="button" class="btn" id="btnEdit" title="Đọc công thức MathType, ảnh MathDoc hoặc Equation đang chọn">Sửa công thức đang chọn</button>
         <button type="button" class="btn" id="btnConvertEq" title="Đổi Word Equation trong vùng chọn hoặc cả tài liệu">Đổi Equation → MathType</button>
       </div>
+      <button type="button" class="btn" id="btnReformat" style="width:100%;margin-top:6px" title="Vẽ lại mọi công thức MathType (trong vùng chọn, hoặc cả văn bản nếu không chọn gì) theo Kiểu chữ ảnh và Cỡ ở trên">Định dạng lại công thức MathType</button>
     </div>
 
     <div class="status" id="status">Sẵn sàng. Gõ công thức rồi bấm Chèn vào Word.</div>

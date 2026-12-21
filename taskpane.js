@@ -96,8 +96,11 @@
   // Nhúng CSS xem trước MathML kiểu Times New Roman
   const pvStyleEl = document.createElement("style");
   // cùng kiểu chữ với ảnh công thức (phông LaTeX "MD LM Math" của MathDoc)
-  const PSx = MathDocPreview.style();
-  pvStyleEl.textContent = PSx.face + PSx.css;
+  function applyPreviewCss() {
+    const PSx = MathDocPreview.style();
+    pvStyleEl.textContent = PSx.face + PSx.css;
+  }
+  applyPreviewCss();
   document.head.appendChild(pvStyleEl);
 
   function setStatus(msg, kind) {
@@ -110,6 +113,7 @@
     btnInsert.disabled = on;
     btnEdit.disabled = on;
     btnConvertEq.disabled = on;
+    const rf = document.getElementById("btnReformat"); if (rf) rf.disabled = on;
     if (msg) setStatus(msg);
   }
 
@@ -297,6 +301,13 @@
       const found = await MathDocWord.readSelected();
       if (found.error) { setStatus(found.error, "warn"); return; }
       setFormulaText(found.latex);
+      // giữ cỡ chữ gốc của công thức MathType (đọc từ dữ liệu MathType)
+      if (found.sizePt) {
+        const v = String(found.sizePt);
+        if (![...sizeSel.options].some((o) => o.value === v)) sizeSel.add(new Option(v + " pt", v));
+        sizeSel.value = v;
+        updatePreview();
+      }
       const srcName = { ole: "đối tượng MathType", alt: "đối tượng MathType (mã LaTeX đã lưu)", omml: "Word Equation", "alt-drawing": "ảnh công thức MathDoc", "alt-vml": "đối tượng MathType (mã LaTeX đã lưu)" }[found.source] || found.source;
       setEditMode(true, `Đang sửa ${srcName}`);
       setStatus(`Đã nạp ${srcName}. Sửa xong bấm "Cập nhật công thức" (công thức trong Word vẫn phải đang được chọn).`, "ok");
@@ -397,6 +408,77 @@
       }
     } catch (err) {
       setStatus("Lỗi khi đổi Equation: " + (err.message || err), "err");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // ------------------------------------------------ Định dạng lại công thức MathType
+  let reformatArmed = 0;
+  async function reformatMathType() {
+    if (busy) return;
+    if (!inWord) { setStatus("Cần mở add-in trong Word để định dạng lại công thức.", "warn"); return; }
+    const pt = Number(sizeSel.value) || 13;
+    const styleName = MathDocPreview.getMode() === "latex" ? "kiểu LaTeX" : "giống MathType (Times New Roman)";
+    setBusy(true, "Đang đếm công thức MathType…");
+    try {
+      // vùng chọn có nội dung: chỉ các đoạn trong vùng chọn; không chọn gì: cả văn bản
+      let total = 0, scopeSel = false;
+      await Word.run(async (context) => {
+        const sel = context.document.getSelection();
+        sel.load("isEmpty");
+        await context.sync();
+        scopeSel = !sel.isEmpty;
+        const paras = scopeSel ? sel.paragraphs : context.document.body.paragraphs;
+        paras.load("items");
+        await context.sync();
+        for (let i = 0; i < paras.items.length; i += 40) {
+          const xs = paras.items.slice(i, i + 40).map((p) => p.getOoxml());
+          await context.sync();
+          for (const x of xs) total += (x.value.match(/ProgID="Equation\.(DSMT|3)/g) || []).length;
+        }
+      });
+      if (!total) { setStatus(`Không có công thức MathType nào trong ${scopeSel ? "vùng chọn" : "văn bản"}.`, "warn"); return; }
+      // bấm lần đầu: hỏi lại cho chắc
+      if (Date.now() - reformatArmed > 8000) {
+        reformatArmed = Date.now();
+        setStatus(`Sẽ vẽ lại ${total} công thức MathType trong ${scopeSel ? "vùng chọn" : "cả văn bản"}: cỡ ${pt} pt, ${styleName}. Bấm nút lần nữa (trong 8 giây) để bắt đầu. Nên lưu một bản sao trước.`, "warn");
+        return;
+      }
+      reformatArmed = 0;
+      let done = 0, failed = 0;
+      await Word.run(async (context) => {
+        const sel = context.document.getSelection();
+        const paras = scopeSel ? sel.paragraphs : context.document.body.paragraphs;
+        paras.load("items");
+        await context.sync();
+        const items = paras.items;
+        for (let i = 0; i < items.length; i += 20) {
+          const slice = items.slice(i, i + 20);
+          const xs = slice.map((p) => p.getOoxml());
+          await context.sync();
+          let dirty = false;
+          for (let j = 0; j < slice.length; j++) {
+            const raw = xs[j].value;
+            if (!/ProgID="Equation\.(DSMT|3)/.test(raw)) continue;
+            const t = MathDocWord.mathTypeToOmml(raw);
+            failed += t.failed;
+            if (!t.count) continue;
+            const r = await MathDocConvert.convertFlatOpcEquations(t.xml, {
+              mode: "ole", pt, renderBatch: (list, p) => MathDocPreview.renderOmmlBatch(list, p),
+            });
+            if (r.changed) {
+              slice[j].insertOoxml(r.ooxml, Word.InsertLocation.replace);
+              done += r.count; failed += r.failed; dirty = true;
+              setStatus(`Đang định dạng lại… ${done}/${total} công thức`);
+            }
+          }
+          if (dirty) await context.sync();
+        }
+      });
+      setStatus(`Đã định dạng lại ${done} công thức MathType (cỡ ${pt} pt, ${styleName})` + (failed ? `; ${failed} công thức không đọc được, giữ nguyên.` : "."), "ok");
+    } catch (err) {
+      setStatus("Lỗi khi định dạng lại: " + (err.message || err), "err");
     } finally {
       setBusy(false);
     }
@@ -505,6 +587,10 @@
     btnInsert.onclick = insertOrUpdate;
     btnEdit.onclick = editSelected;
     btnConvertEq.onclick = convertEquations;
+    $("btnReformat").onclick = reformatMathType;
+    const imgSel = $("imgStyle");
+    imgSel.value = MathDocPreview.getMode();
+    imgSel.addEventListener("change", () => { MathDocPreview.setMode(imgSel.value); applyPreviewCss(); updatePreview(); });
   }
 
   function boot(isWordHost, platform) {
