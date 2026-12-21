@@ -184,7 +184,7 @@
     const pt = Number(sizeSel.value) || 13;
     try {
       const om = MathDocCore.latexToStyledOmml(lx, { font: "Times New Roman", pt });
-      const mml = MathDocCore.tightenMml(MathDocCore.ommlToMathml(om));
+      const mml = MathDocPreview.adjustMml(MathDocCore.tightenMml(MathDocCore.ommlToMathml(om)));
       previewBox.style.fontSize = pt + "pt";
       previewBox.innerHTML = `<math displaystyle="true">${mml}</math>`;
       previewMeta.textContent = `${pt}pt`;
