@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MathDoc Công thức</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <link rel="stylesheet" href="vendor/mathlive.css">
+  <link rel="stylesheet" href="taskpane.css">
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <span class="brand">MathDoc Công thức</span>
+      <span class="env-pill" id="envPill">Đang kết nối…</span>
+    </div>
+
+    <div class="edit-banner" id="editBanner" hidden>
+      <span id="editBannerText">Đang sửa công thức đã chọn</span>
+      <button type="button" class="btn small" id="btnCancelEdit">Huỷ sửa</button>
+    </div>
+
+    <div class="card">
+      <div class="section-label">
+        <span>Mẫu nhanh</span>
+        <button type="button" class="btn small" id="btnKbd" title="Hiện/ẩn bàn phím toán">Bàn phím toán</button>
+      </div>
+      <div class="pal-tabs" id="palTabs" role="tablist"></div>
+      <div class="palette" id="palette"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">
+        <span>Gõ trực quan (MathLive)</span>
+        <button type="button" class="btn small" id="btnClear">Xoá ô</button>
+      </div>
+      <math-field id="mf" math-virtual-keyboard-policy="manual"></math-field>
+
+      <div class="section-label" style="margin-top:8px">
+        <span>Mã LaTeX (đồng bộ 2 chiều)</span>
+        <span style="font-weight:400">Enter để chèn</span>
+      </div>
+      <textarea id="latex" spellcheck="false" placeholder="Ví dụ: \frac{x^2+1}{2x-3}"></textarea>
+
+      <div class="section-label" style="margin-top:8px">
+        <span>Xem trước</span>
+        <span id="previewMeta" style="font-weight:400"></span>
+      </div>
+      <div class="preview-box" id="previewBox">
+        <span class="preview-empty">Nhập công thức ở trên để xem trước</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <label><input type="radio" name="placement" value="inline" checked> Cùng dòng</label>
+        <label><input type="radio" name="placement" value="display"> Riêng dòng (giữa)</label>
+        <label style="margin-left:auto">Cỡ
+          <select id="eqSize">
+            <option value="12">12 pt</option>
+            <option value="13" selected>13 pt</option>
+            <option value="14">14 pt</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <label>Kiểu chèn
+          <select id="insertMode">
+            <option value="ole" selected>Đối tượng MathType (OLE)</option>
+            <option value="image">Ảnh công thức (dự phòng)</option>
+          </select>
+        </label>
+      </div>
+      <div class="fallback-hint" id="fallbackHint" hidden>
+        Chế độ dự phòng chèn ảnh PNG sắc nét kèm mã LaTeX (sửa lại bằng add-in). Khi cần đối tượng MathType thật để mở trên máy có MathType, chạy:<br>
+        <code>MathDoc --convert-mathtype vao.docx ra.docx</code>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="btnInsert">Chèn vào Word</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label"><span>Thao tác trên văn bản</span></div>
+      <div class="tools-grid">
+        <button type="button" class="btn" id="btnEdit" title="Đọc công thức MathType, ảnh MathDoc hoặc Equation đang chọn">Sửa công thức đang chọn</button>
+        <button type="button" class="btn" id="btnConvertEq" title="Đổi Word Equation trong vùng chọn hoặc cả tài liệu">Đổi Equation → MathType</button>
+      </div>
+    </div>
+
+    <div class="status" id="status">Sẵn sàng. Gõ công thức rồi bấm Chèn vào Word.</div>
+
+    <div class="footer-links">
+      <span>Times New Roman · U+2212</span>
+    </div>
+  </div>
+
+  <script src="vendor/mathlive.js"></script>
+  <script src="lib/mathdoc-core.js"></script>
+  <script src="lib/preview-style.js"></script>
+  <script src="lib/preview-renderer.js"></script>
+  <script src="lib/word-formula.js"></script>
+  <script src="lib/ooxml-convert.js"></script>
+  <script src="taskpane.js"></script>
+</body>
+</html>
