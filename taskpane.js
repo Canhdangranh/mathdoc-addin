@@ -420,10 +420,10 @@
     if (!inWord) { setStatus("Cần mở add-in trong Word để định dạng lại công thức.", "warn"); return; }
     const pt = Number(sizeSel.value) || 13;
     const styleName = MathDocPreview.getMode() === "latex" ? "kiểu LaTeX" : "giống MathType (Times New Roman)";
-    setBusy(true, "Đang đếm công thức MathType…");
+    setBusy(true, "Đang tìm công thức MathType…");
     try {
       // vùng chọn có nội dung: chỉ các đoạn trong vùng chọn; không chọn gì: cả văn bản
-      let total = 0, scopeSel = false;
+      let scopeSel = false, total = 0, targets = null; // targets: vị trí đoạn cần xử lí (null = xét mọi đoạn)
       await Word.run(async (context) => {
         const sel = context.document.getSelection();
         sel.load("isEmpty");
@@ -432,6 +432,13 @@
         const paras = scopeSel ? sel.paragraphs : context.document.body.paragraphs;
         paras.load("items");
         await context.sync();
+        if (!scopeSel) {
+          // đọc cả văn bản một lần để biết đoạn nào có công thức (nhanh hơn đọc từng đoạn)
+          const bx = context.document.body.getOoxml();
+          await context.sync();
+          const r = MathDocWord.mathTypeParagraphIndexes(bx.value);
+          if (r.count === paras.items.length) { targets = r.idx; total = r.objects; return; }
+        }
         for (let i = 0; i < paras.items.length; i += 40) {
           const xs = paras.items.slice(i, i + 40).map((p) => p.getOoxml());
           await context.sync();
@@ -440,9 +447,9 @@
       });
       if (!total) { setStatus(`Không có công thức MathType nào trong ${scopeSel ? "vùng chọn" : "văn bản"}.`, "warn"); return; }
       // bấm lần đầu: hỏi lại cho chắc
-      if (Date.now() - reformatArmed > 8000) {
+      if (Date.now() - reformatArmed > 10000) {
         reformatArmed = Date.now();
-        setStatus(`Sẽ vẽ lại ${total} công thức MathType trong ${scopeSel ? "vùng chọn" : "cả văn bản"}: cỡ ${pt} pt, ${styleName}. Bấm nút lần nữa (trong 8 giây) để bắt đầu. Nên lưu một bản sao trước.`, "warn");
+        setStatus(`Sẽ vẽ lại ${total} công thức MathType trong ${scopeSel ? "vùng chọn" : "cả văn bản"}: cỡ ${pt} pt, ${styleName}. Bấm nút lần nữa (trong 10 giây) để bắt đầu. Nên lưu một bản sao trước.`, "warn");
         return;
       }
       reformatArmed = 0;
@@ -452,9 +459,9 @@
         const paras = scopeSel ? sel.paragraphs : context.document.body.paragraphs;
         paras.load("items");
         await context.sync();
-        const items = paras.items;
-        for (let i = 0; i < items.length; i += 20) {
-          const slice = items.slice(i, i + 20);
+        const list = targets ? targets.map((i) => paras.items[i]).filter(Boolean) : paras.items;
+        for (let i = 0; i < list.length; i += 20) {
+          const slice = list.slice(i, i + 20);
           const xs = slice.map((p) => p.getOoxml());
           await context.sync();
           let dirty = false;
@@ -465,7 +472,7 @@
             failed += t.failed;
             if (!t.count) continue;
             const r = await MathDocConvert.convertFlatOpcEquations(t.xml, {
-              mode: "ole", pt, renderBatch: (list, p) => MathDocPreview.renderOmmlBatch(list, p),
+              mode: "ole", pt, renderBatch: (lst, p) => MathDocPreview.renderOmmlBatch(lst, p),
             });
             if (r.changed) {
               slice[j].insertOoxml(r.ooxml, Word.InsertLocation.replace);
