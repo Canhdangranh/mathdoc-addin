@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+  <Id>c9a14c22-6e11-4f88-9a3e-7f01d82a9101</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>MathDoc</ProviderName>
+  <DefaultLocale>vi-VN</DefaultLocale>
+  <DisplayName DefaultValue="MathDoc Công thức"/>
+  <Description DefaultValue="Bộ gõ công thức toán (MathLive + LaTeX) chèn đối tượng MathType (OLE) hoặc ảnh sắc nét kèm LaTeX cho Microsoft Word trên Mac."/>
+  <IconUrl DefaultValue="https://canhdangranh.github.io/mathdoc-addin/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://canhdangranh.github.io/mathdoc-addin/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://canhdangranh.github.io/mathdoc-addin/taskpane.html"/>
+  <AppDomains>
+    <AppDomain>https://canhdangranh.github.io</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Document"/>
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://canhdangranh.github.io/mathdoc-addin/taskpane.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <DesktopFormFactor>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <CustomTab id="MathDoc.Tab">
+              <Group id="MathDoc.Group">
+                <Label resid="GroupLabel"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon16"/>
+                  <bt:Image size="32" resid="Icon32"/>
+                  <bt:Image size="80" resid="Icon80"/>
+                </Icon>
+                <Control xsi:type="Button" id="MathDoc.OpenTaskpane">
+                  <Label resid="BtnFormulaLabel"/>
+                  <Supertip>
+                    <Title resid="BtnFormulaLabel"/>
+                    <Description resid="BtnFormulaDesc"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon16"/>
+                    <bt:Image size="32" resid="Icon32"/>
+                    <bt:Image size="80" resid="Icon80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>MathDocFormulaPane</TaskpaneId>
+                    <SourceLocation resid="TaskpaneUrl"/>
+                  </Action>
+                </Control>
+              </Group>
+              <Label resid="TabLabel"/>
+            </CustomTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon16" DefaultValue="https://canhdangranh.github.io/mathdoc-addin/assets/icon-16.png"/>
+        <bt:Image id="Icon32" DefaultValue="https://canhdangranh.github.io/mathdoc-addin/assets/icon-32.png"/>
+        <bt:Image id="Icon64" DefaultValue="https://canhdangranh.github.io/mathdoc-addin/assets/icon-64.png"/>
+        <bt:Image id="Icon80" DefaultValue="https://canhdangranh.github.io/mathdoc-addin/assets/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="TaskpaneUrl" DefaultValue="https://canhdangranh.github.io/mathdoc-addin/taskpane.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="TabLabel" DefaultValue="MathDoc"/>
+        <bt:String id="GroupLabel" DefaultValue="Công thức"/>
+        <bt:String id="BtnFormulaLabel" DefaultValue="Công thức"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="BtnFormulaDesc" DefaultValue="Mở bộ gõ công thức MathDoc (MathLive + LaTeX) để chèn và sửa đối tượng MathType."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>
