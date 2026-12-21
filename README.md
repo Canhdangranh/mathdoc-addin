@@ -67,16 +67,29 @@ Word cho Windows chỉ nạp add-in tự cài qua một **thư mục chia sẻ**
 **Chèn công thức mới**
 1. Đặt con trỏ ở chỗ cần chèn trong Word.
 2. Gõ công thức ở ô **Gõ trực quan** hoặc ô **Mã LaTeX**. Hai ô tự đồng bộ với nhau.
-3. Chọn **Cùng dòng** hoặc **Riêng dòng (giữa)** và cỡ chữ, rồi bấm **Chèn vào Word**.
+3. Bấm **Chèn vào Word**, hoặc bấm ⌘↩ trong ô LaTeX.
+
+Công thức chèn vào thẳng hàng với dòng chữ. Với cỡ **Tự động (theo chữ)** (mặc định), công thức lấy đúng cỡ chữ của đoạn đang gõ: đoạn cỡ 12 thì công thức cỡ 12, đoạn cỡ 13 thì công thức cỡ 13.
 
 **Sửa công thức có sẵn** (MathType, MathDoc hoặc Equation của Word)
-1. Bấm một lần vào công thức trong Word để chọn nó.
-2. Bấm **Sửa công thức đang chọn**. Công thức hiện ra trong khung soạn.
-3. Sửa xong bấm **Cập nhật công thức**. Lúc bấm, công thức trong Word vẫn phải đang được chọn.
+1. Bấm một lần vào công thức trong Word. Khung MathDoc tự mở công thức đó ra để sửa. Có thể tắt việc này bằng ô *Bấm vào công thức trong Word là tự mở để sửa*; khi tắt thì bấm nút **Sửa công thức đang chọn**.
+2. Sửa xong bấm **Cập nhật công thức**. Lúc bấm, công thức trong Word vẫn phải đang được chọn.
+
+**Định dạng lại công thức MathType**
+- Nút này vẽ lại công thức theo **Kiểu chữ ảnh** và **Cỡ** đang chọn. Với cỡ Tự động, mỗi công thức lấy cỡ theo chữ của đoạn chứa nó.
+- Không chọn gì thì định dạng lại cả văn bản; có vùng chọn thì chỉ định dạng lại trong vùng chọn.
+- Bấm lần đầu để xem số công thức sẽ được định dạng lại, bấm lần nữa để bắt đầu. Nên lưu một bản sao trước.
+
+**Kiểu chữ ảnh**
+- **Giống MathType (Times New Roman)**: hợp với văn bản đã có công thức MathType.
+- **Kiểu LaTeX**: phông Latin Modern.
+
+Kiểu chữ ảnh chỉ đổi phần hiển thị. Ai mở công thức bằng MathType vẫn thấy chữ Times New Roman.
 
 **Mẹo**
 - Gõ dấu `\` của LaTeX khi đang bật bộ gõ tiếng Việt (Telex/VNI) có thể bị biến đổi. Hãy tắt bộ gõ khi gõ mã LaTeX, hoặc dán mã vào.
-- Không bấm đúp vào công thức để sửa bằng add-in. Bấm đúp sẽ mở MathType nếu máy có cài, hoặc không làm gì nếu không có. Hãy chọn công thức rồi bấm nút **Sửa**.
+- Bấm đúp vào công thức sẽ mở MathType nếu máy có cài; Word không cho add-in bắt cú bấm đúp. Để sửa bằng MathDoc, chỉ cần bấm **một lần**.
+- Add-in mới cập nhật có thể cần tới 10 phút mới hiện trong Word. Số bản đang chạy ghi ở dòng cuối khung add-in.
 
 ## Gỡ cài đặt
 
