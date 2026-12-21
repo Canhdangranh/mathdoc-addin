@@ -181,18 +181,24 @@
       previewMeta.textContent = "";
       return;
     }
-    const pt = Number(sizeSel.value) || 13;
+    const pt = chosenPt() || autoPt;
     try {
       const om = MathDocCore.latexToStyledOmml(lx, { font: "Times New Roman", pt });
       const mml = MathDocPreview.adjustMml(MathDocCore.tightenMml(MathDocCore.ommlToMathml(om)));
       previewBox.style.fontSize = pt + "pt";
       previewBox.innerHTML = `<math displaystyle="true">${mml}</math>`;
-      previewMeta.textContent = `${pt}pt`;
+      previewMeta.textContent = chosenPt() ? `${pt}pt` : `tự động · ${pt}pt`;
     } catch (e) {
       previewBox.innerHTML = `<span class="preview-empty" style="color:#cf222e">Lỗi cú pháp: ${escHtml(e.message)}</span>`;
       previewMeta.textContent = "";
     }
   }
+
+  // Cỡ đã chọn (số) hoặc null nếu "Tự động (theo chữ)"
+  function chosenPt() { const v = Number(sizeSel.value); return isFinite(v) && v > 0 ? v : null; }
+  let autoPt = 13;      // cỡ tự động gần nhất (cho khung xem trước)
+  let editTextPt = null; // cỡ chữ quanh công thức đang sửa
+  let loadedLatex = "";  // LaTeX vừa nạp từ Word (để biết người dùng đã sửa dở chưa)
 
   function setFormulaText(lx) {
     syncing = true;
@@ -214,7 +220,13 @@
       mf.focus();
       return;
     }
-    const pt = Number(sizeSel.value) || 13;
+    let pt = chosenPt();
+    if (!pt) {
+      if (isEditing && editTextPt) pt = editTextPt;
+      else if (inWord) { try { pt = await MathDocWord.cursorTextSize(); } catch (_) { pt = null; } }
+      pt = pt || 13;
+      autoPt = pt;
+    }
     // khi sửa: thay đúng chỗ, giữ nguyên đoạn văn (không tạo đoạn riêng)
     const display = !isEditing && getPlacement() === "display";
     const mode = modeSel.value;
@@ -267,6 +279,7 @@
       });
 
       const wasEdit = isEditing;
+      loadedLatex = latex; // đã đưa vào Word: không còn là "sửa dở"
       if (isEditing) setEditMode(false);
       setStatus(
         (wasEdit ? "Đã cập nhật" : "Đã chèn") +
@@ -301,13 +314,11 @@
       const found = await MathDocWord.readSelected();
       if (found.error) { setStatus(found.error, "warn"); return; }
       setFormulaText(found.latex);
-      // giữ cỡ chữ gốc của công thức MathType (đọc từ dữ liệu MathType)
-      if (found.sizePt) {
-        const v = String(found.sizePt);
-        if (![...sizeSel.options].some((o) => o.value === v)) sizeSel.add(new Option(v + " pt", v));
-        sizeSel.value = v;
-        updatePreview();
-      }
+      // cỡ tự động: theo chữ quanh công thức; không xác định được thì giữ cỡ gốc của công thức MathType
+      editTextPt = found.textPt || found.sizePt || null;
+      if (editTextPt) autoPt = editTextPt;
+      loadedLatex = (found.latex || "").trim();
+      updatePreview();
       const srcName = { ole: "đối tượng MathType", alt: "đối tượng MathType (mã LaTeX đã lưu)", omml: "Word Equation", "alt-drawing": "ảnh công thức MathDoc", "alt-vml": "đối tượng MathType (mã LaTeX đã lưu)" }[found.source] || found.source;
       setEditMode(true, `Đang sửa ${srcName}`);
       setStatus(`Đã nạp ${srcName}. Sửa xong bấm "Cập nhật công thức" (công thức trong Word vẫn phải đang được chọn).`, "ok");
@@ -327,7 +338,7 @@
       return;
     }
     const mode = modeSel.value;
-    const pt = Number(sizeSel.value) || 13;
+    const pt = chosenPt() || 13;
     const modeLabel = mode === "ole" ? "đối tượng MathType" : "ảnh công thức (dự phòng)";
 
     setBusy(true, "Đang quét công thức Word Equation…");
@@ -418,7 +429,8 @@
   async function reformatMathType() {
     if (busy) return;
     if (!inWord) { setStatus("Cần mở add-in trong Word để định dạng lại công thức.", "warn"); return; }
-    const pt = Number(sizeSel.value) || 13;
+    const fixedPt = chosenPt(); // null = tự động theo chữ của từng đoạn
+    const pt = fixedPt || 13;
     const styleName = MathDocPreview.getMode() === "latex" ? "kiểu LaTeX" : "giống MathType (Times New Roman)";
     setBusy(true, "Đang tìm công thức MathType…");
     try {
@@ -449,7 +461,7 @@
       // bấm lần đầu: hỏi lại cho chắc
       if (Date.now() - reformatArmed > 10000) {
         reformatArmed = Date.now();
-        setStatus(`Sẽ vẽ lại ${total} công thức MathType trong ${scopeSel ? "vùng chọn" : "cả văn bản"}: cỡ ${pt} pt, ${styleName}. Bấm nút lần nữa (trong 10 giây) để bắt đầu. Nên lưu một bản sao trước.`, "warn");
+        setStatus(`Sẽ vẽ lại ${total} công thức MathType trong ${scopeSel ? "vùng chọn" : "cả văn bản"}: ${fixedPt ? `cỡ ${fixedPt} pt` : "cỡ tự động theo chữ của từng đoạn"}, ${styleName}. Bấm nút lần nữa (trong 10 giây) để bắt đầu. Nên lưu một bản sao trước.`, "warn");
         return;
       }
       reformatArmed = 0;
@@ -471,8 +483,9 @@
             const t = MathDocWord.mathTypeToOmml(raw);
             failed += t.failed;
             if (!t.count) continue;
+            const ppt = fixedPt || MathDocWord.textSizeFromOoxml(raw) || 13;
             const r = await MathDocConvert.convertFlatOpcEquations(t.xml, {
-              mode: "ole", pt, renderBatch: (lst, p) => MathDocPreview.renderOmmlBatch(lst, p),
+              mode: "ole", pt: ppt, renderBatch: (lst, p) => MathDocPreview.renderOmmlBatch(lst, p),
             });
             if (r.changed) {
               slice[j].insertOoxml(r.ooxml, Word.InsertLocation.replace);
@@ -483,7 +496,7 @@
           if (dirty) await context.sync();
         }
       });
-      setStatus(`Đã định dạng lại ${done} công thức MathType (cỡ ${pt} pt, ${styleName})` + (failed ? `; ${failed} công thức không đọc được, giữ nguyên.` : "."), "ok");
+      setStatus(`Đã định dạng lại ${done} công thức MathType (${fixedPt ? `cỡ ${fixedPt} pt` : "cỡ theo chữ từng đoạn"}, ${styleName})` + (failed ? `; ${failed} công thức không đọc được, giữ nguyên.` : "."), "ok");
     } catch (err) {
       setStatus("Lỗi khi định dạng lại: " + (err.message || err), "err");
     } finally {
@@ -555,7 +568,7 @@
     });
 
     sizeSel.addEventListener("change", () => {
-      try { localStorage.setItem("mathdoc.addin.size", sizeSel.value); } catch (_) {}
+      try { localStorage.setItem("mathdoc.addin.size2", sizeSel.value); } catch (_) {}
       updatePreview();
     });
 
@@ -566,7 +579,7 @@
 
     // Khôi phục tuỳ chọn đã lưu
     try {
-      const s = localStorage.getItem("mathdoc.addin.size");
+      const s = localStorage.getItem("mathdoc.addin.size2");
       if (s) sizeSel.value = s;
       const m = localStorage.getItem("mathdoc.addin.mode");
       if (m) modeSel.value = m;
@@ -582,6 +595,7 @@
     };
 
     $("btnClear").onclick = () => {
+      loadedLatex = "";
       setFormulaText("");
       mf.focus();
     };
@@ -600,6 +614,32 @@
     imgSel.addEventListener("change", () => { MathDocPreview.setMode(imgSel.value); applyPreviewCss(); updatePreview(); });
   }
 
+  // ------------------------------------------------ Bấm vào công thức trong Word: tự nạp để sửa
+  let selTimer = null;
+  function onSelectionChanged() {
+    clearTimeout(selTimer);
+    selTimer = setTimeout(autoOpenSelected, 350);
+  }
+  async function autoOpenSelected() {
+    const cb = $("autoOpen");
+    if (!cb || !cb.checked || busy) return;
+    // đang gõ dở công thức chưa chèn/cập nhật: không ghi đè
+    const cur = (ta.value || "").trim();
+    if (cur && cur !== loadedLatex) return;
+    try {
+      if (!(await MathDocWord.selectionIsFormula())) return;
+      const found = await MathDocWord.readSelected();
+      if (!found || found.error || (found.latex || "").trim() === loadedLatex && isEditing) return;
+      setFormulaText(found.latex);
+      editTextPt = found.textPt || found.sizePt || null;
+      if (editTextPt) autoPt = editTextPt;
+      loadedLatex = (found.latex || "").trim();
+      updatePreview();
+      setEditMode(true, "Đang sửa công thức đã chọn");
+      setStatus('Đã mở công thức vừa bấm. Sửa xong bấm "Cập nhật công thức".', "ok");
+    } catch (_) { /* bỏ qua: không phải công thức */ }
+  }
+
   function boot(isWordHost, platform) {
     inWord = !!isWordHost;
     const pill = $("envPill");
@@ -610,6 +650,12 @@
       pill.textContent = "Xem thử ngoài Word";
     }
     bindEvents();
+    const cb = $("autoOpen");
+    try { const v = localStorage.getItem("mathdoc.autoOpen"); if (v) cb.checked = v === "1"; } catch (_) {}
+    cb.addEventListener("change", () => { try { localStorage.setItem("mathdoc.autoOpen", cb.checked ? "1" : "0"); } catch (_) {} });
+    if (inWord && Office.context && Office.context.document && Office.context.document.addHandlerAsync) {
+      Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, onSelectionChanged);
+    }
   }
 
   if (typeof Office !== "undefined" && Office.onReady) {
